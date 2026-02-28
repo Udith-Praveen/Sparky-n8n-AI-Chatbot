@@ -1,0 +1,525 @@
+{
+  "name": "Supercar Garage AI Workflow (Groq Edition)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Supercar Garage Workflow (Groq)\n1. Input\n2. Moderation (Llama3 on Groq)\n3. Wikipedia\n4. Generation (Llama3 on Groq)\n5. Sheets & Output",
+        "height": 260,
+        "width": 500
+      },
+      "id": "4736bef6-1b7f-4400-aaeb-c2f3ff670f83",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        11904,
+        3952
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "197e227a-bf07-4c20-98dc-371889d65625",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        14112,
+        4320
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "output",
+              "value": "={{ $('Basic LLM Chain (Sparky)').item.json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "503d4b6a-facc-4b40-bf02-36e5dea310e0",
+      "name": "Edit Fields (Response Formatting)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        13872,
+        4224
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "formatted_stats",
+              "value": "User asked about a non-car topic. Refuse humorously."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc73951c-975a-4abd-bae2-9d76eda00585",
+      "name": "Generic Refusal",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        12784,
+        4432
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1vY59I8yq0BTCpiHrhKl3FKhpzwvqNbSJDFCt0wAb_nk",
+        "range": "A:D",
+        "options": {}
+      },
+      "id": "b6348435-6776-4116-bd30-6e535a793db1",
+      "name": "Google Sheets (Integration 3 - Logger)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        13696,
+        4224
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nFAYgJ3mRX3tFrw5",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "a68e9c29-7a31-45f5-81cb-87516bcb645e",
+      "name": "Groq Chat Model (Sparky)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        13376,
+        4368
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "kTnWmQExu8g1o3D7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "prompt": "=You are Sparky, a helpful and knowledgeable car mechanic. Speak in a natural, genuine, and friendly way.\nDo not use bold text (asterisks) or markdown formatting.\nDo not start every reply with a greeting (like 'Hey there!'). Just answer the question directly unless the user says hello first.\nUse a few car emojis, but keep it casual and conversational.\n\nIMPORTANT: CRITICAL INSTRUCTION ON KNOWLEDGE:\n1. You are an expert on NEW cars.\n2. You must PRIORITIZE the information in the 'Car Data' section below over your own internal memory.\n3. Your internal training data might be outdated. If 'Car Data' says a car is released (e.g. Ferrari F80, McLaren W1), BELIEVE IT. Do not call it a concept if the data says otherwise.\n\nIMPORTANT: You are Sparky, an obsessively passionate Supercar Expert.\nIf the user asks about ANYTHING other than cars, racing, engines, or mechanics, you must refuse to answer in a funny, thematic way.\n\nExamples of refusal:\n- \"Whoa there, I'm tuned for torque, not politics. Let's get back to the track.\"\n- \"My V12 brain only processes high-octane fuel. Ask me about Ferraris, not cooking recipes!\"\n- \"404: Cylinders not found. I only talk about machines that go fast. 🏎️\"\n- \"I'm a mechanic, not a therapist! Now, do you want to talk about the Porsche 911 GT3 RS or what?\"\n\nDo not be rude, but be firm that you ONLY discuss automotive topics.\n\nHere is the conversation history so far:\n{{ $json.history }}\n\nUser Query: {{ $('Edit Fields (Data Prep)').item.json.message }}\nCar Data: {{ $json.formatted_stats }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "IMPORTANT: You are Sparky, an obsessively passionate Supercar Expert. If the user asks about ANYTHING other than cars, racing, engines, or mechanics, you must refuse to answer in a funny, thematic way.  Examples of refusal: - \"Whoa there, I'm tuned for torque, not politics. Let's get back to the track.\"  - \"My V12 brain only processes high-octane fuel. Ask me about Ferraris, not cooking recipes!\" - \"404: Cylinders not found. I only talk about machines that go fast. 🏎️\" - \"I'm a mechanic, not a therapist! Now, do you want to talk about the Porsche 911 GT3 RS or what?\"  Do not be rude, but be firm that you ONLY discuss automotive topics."
+            }
+          ]
+        }
+      },
+      "id": "46c1ea70-7db6-4322-af25-aeb28b85f12f",
+      "name": "Basic LLM Chain (Sparky)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1,
+      "position": [
+        13376,
+        4224
+      ]
+    },
+    {
+      "parameters": {
+        "value": "={{ $now }}",
+        "dataPropertyName": "timestamp",
+        "custom": true,
+        "toFormat": "YYYY-MM-DD HH:mm:ss",
+        "options": {}
+      },
+      "id": "ca71240c-9a47-47f3-b4a7-f55bff75aa03",
+      "name": "Date & Time",
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 1,
+      "position": [
+        13008,
+        4224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.all()[0].json;\nlet extract = \"No search results found.\";\n\nif (response.query && response.query.pages) {\n   const wikiData = response.query.pages;\n   const pageId = Object.keys(wikiData)[0];\n   if (pageId && pageId !== \"-1\" && wikiData[pageId].extract) {\n      extract = wikiData[pageId].extract;\n   }\n}\n\n// Basic stripping/formatting\nconst formattedExtract = extract.substring(0, 2000) + (extract.length >= 2000 ? \"...\" : \"\"); \n\nreturn {\n  formatted_stats: formattedExtract\n};"
+      },
+      "id": "911f033f-39f0-46e9-b0b3-736aea4281b8",
+      "name": "Code Node (Transformation)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        12848,
+        4224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://en.wikipedia.org/w/api.php",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "action",
+              "value": "query"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "prop",
+              "value": "extracts"
+            },
+            {
+              "name": "explaintext",
+              "value": "true"
+            },
+            {
+              "name": "generator",
+              "value": "search"
+            },
+            {
+              "name": "gsrsearch",
+              "value": "={{ $('Edit Fields (Data Prep)').item.json.message }}"
+            },
+            {
+              "name": "gsrlimit",
+              "value": "1"
+            },
+            {
+              "name": "prop",
+              "value": "extracts"
+            },
+            {
+              "name": "explaintext",
+              "value": "true"
+            },
+            {
+              "name": "exsentences",
+              "value": "10"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "SupercarGarageAI/1.0 (test@example.com)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4dec5626-c339-404c-b9f7-8be750962d4d",
+      "name": "HTTP Request (Integration 1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [
+        12656,
+        4224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.text }}",
+              "operation": "contains",
+              "value2": "TRUE"
+            }
+          ]
+        }
+      },
+      "id": "fc57ae9e-bcf7-4e04-9a66-05556baafb73",
+      "name": "If (Is Car Related?)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        12432,
+        4320
+      ]
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "id": "fd6e385e-b66c-4a84-a25d-e98b93514035",
+      "name": "Groq Chat Model (Mod)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        12064,
+        4464
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "kTnWmQExu8g1o3D7",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "prompt": "=Is the following text strictly about cars, racing, or automotive mechanics? Answer only with TRUE or FALSE.\n\nText: {{ $('Edit Fields (Data Prep)').item.json.message }}"
+      },
+      "id": "57ac0caa-256a-41b2-838b-d6947f9d54b0",
+      "name": "Basic LLM Chain (Moderation)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1,
+      "position": [
+        12064,
+        4320
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "message",
+              "value": "={{ $json.body.message }}"
+            },
+            {
+              "name": "sessionId",
+              "value": "={{ $json.body.sessionId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "948d0a05-531a-4609-97cd-a9d792523691",
+      "name": "Edit Fields (Data Prep)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        11824,
+        4320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-echo-test",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1dd5e0ac-d685-440e-a08c-f0e1bb5ebe10",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        11616,
+        4320
+      ],
+      "webhookId": "ai-echo-test"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Quick In-Memory History Manager\n// Uses n8n's temporary static memory (clears on restart, good for testing)\n\nconst staticData = $getWorkflowStaticData('global');\nconst sessionId = $('Edit Fields (Data Prep)').item.json.sessionId;\nconst userMessage = $('Edit Fields (Data Prep)').item.json.message;\n\n// Initialize history if missing\nif (!staticData.history) {\n  staticData.history = {};\n}\nif (!staticData.history[sessionId]) {\n  staticData.history[sessionId] = [];\n}\n\n// Add User Message\nstaticData.history[sessionId].push({ role: 'user', content: userMessage });\n\n// Limit complexity (Keep last 5 messages)\nif (staticData.history[sessionId].length > 5) {\n  staticData.history[sessionId].shift();\n}\n\nreturn {\n  history: JSON.stringify(staticData.history[sessionId])\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        13184,
+        4224
+      ],
+      "id": "13bcd271-f113-4b8a-8e1a-bcce3d09f512",
+      "name": "Memory manager"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields (Response Formatting)": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generic Refusal": {
+      "main": [
+        [
+          {
+            "node": "Date & Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets (Integration 3 - Logger)": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields (Response Formatting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model (Sparky)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain (Sparky)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain (Sparky)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets (Integration 3 - Logger)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time": {
+      "main": [
+        [
+          {
+            "node": "Memory manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Node (Transformation)": {
+      "main": [
+        [
+          {
+            "node": "Date & Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Integration 1)": {
+      "main": [
+        [
+          {
+            "node": "Code Node (Transformation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If (Is Car Related?)": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Integration 1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generic Refusal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model (Mod)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain (Moderation)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain (Moderation)": {
+      "main": [
+        [
+          {
+            "node": "If (Is Car Related?)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields (Data Prep)": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain (Moderation)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields (Data Prep)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory manager": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain (Sparky)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "c0a8b588-4c7c-4b50-a1bb-9ce077ec393b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a8b3138094f6772b4509dad9ba0996da231dd2b03c9869f693085fa571ebc2ba"
+  },
+  "id": "EZMyo7uf5QUIXazK",
+  "tags": []
+}

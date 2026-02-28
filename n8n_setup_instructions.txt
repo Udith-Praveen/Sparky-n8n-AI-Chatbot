@@ -1,0 +1,126 @@
+--------------------------------------------------
+PORTABLE SETUP GUIDE FOR n8n (SPARKY BACKEND)
+--------------------------------------------------
+
+PREREQUISITES:
+1. Docker Desktop must be installed and running.
+   - Windows/Mac: https://www.docker.com/products/docker-desktop/
+2. ngrok must be installed and available in your PATH.
+   - Download: https://ngrok.com/download
+
+--------------------------------------------------
+1. QUICK START COMMAND (RUN THIS FIRST)
+--------------------------------------------------
+Choose the command for your operating system and paste it into your terminal.
+
+[ WINDOWS COMMAND PROMPT (cmd.exe) ]
+    docker run -d ^
+      --name n8n ^
+      --restart unless-stopped ^
+      -p 5678:5678 ^
+      -e MOUNT_PATH=/home/node/.n8n ^
+      -e WEBHOOK_URL=http://localhost:5678 ^
+      -e N8N_CORS_ALLOWED_ORIGINS=* ^
+      -v %USERPROFILE%\.n8n:/home/node/.n8n ^
+      n8nio/n8n:latest
+
+[ LINUX / MACOS / POWERSHELL ]
+    docker run -d \
+      --name n8n \
+      --restart unless-stopped \
+      -p 5678:5678 \
+      -e MOUNT_PATH=/home/node/.n8n \
+      -e WEBHOOK_URL=http://localhost:5678 \
+      -e N8N_CORS_ALLOWED_ORIGINS=* \
+      -v ~/.n8n:/home/node/.n8n \
+      n8nio/n8n:latest
+
+--------------------------------------------------
+2. EXPLANATION OF SETTINGS
+--------------------------------------------------
+--name n8n
+    Just gives the container a friendly name.
+
+-p 5678:5678
+    Makes the n8n interface accessible at http://localhost:5678
+
+-v ~/.n8n:/home/node/.n8n
+    CRITICAL STEP: This maps a folder on your computer to the container.
+    This ensures your workflows and credentials are SAVED even if you delete the container.
+    (On Windows, this is usually C:\Users\YourUser\.n8n)
+
+-e WEBHOOK_URL=...
+    Tells n8n its own address.
+
+-e N8N_CORS_ALLOWED_ORIGINS=*
+    Allows your frontend web app (index.html) to talk to the backend.
+
+--------------------------------------------------
+3. MANAGING THE CONTAINER
+--------------------------------------------------
+Stop:       docker stop n8n
+Start:      docker start n8n
+View Logs:  docker logs -f n8n
+
+To Update n8n:
+    1. docker stop n8n
+    2. docker rm n8n
+    3. docker pull n8nio/n8n:latest
+    4. Run the Quick Start command again.
+
+--------------------------------------------------
+4. PROJECT STARTUP CHECKLIST (EVERY TIME)
+--------------------------------------------------
+Since you are using a frontend (index.html), follow this sequence every time you want to work on the project:
+
+[ STEP 1: START DOCKER CONTAINER ]
+    Make sure n8n is running:
+    docker start n8n
+
+[ STEP 2: START THE PERSISTENT TUNNEL ]
+    1. Locate start_persistent_tunnel.bat in this folder.
+    2. Double-click to run it.
+    3. KEEP THE COMMAND WINDOW OPEN.
+    4. It should say: "your url is: https://sparky-car-nerd-demo.loca.lt"
+
+[ STEP 3: NO FRONTEND CONFIG NEEDED! ]
+    The frontend (index.html) is now pre-configured to use the URL above.
+    You do NOT need to edit the file every time.
+    
+    (Note: If the URL is busy, edit start_persistent_tunnel.bat to change the subdomain,
+    then update index.html line 716 to match.)
+
+[ STEP 4: LAUNCH ]
+    1. Open index.html in your browser.
+    2. Open http://localhost:5678 to edit workflows.
+    3. Enjoy Sparky!
+
+--------------------------------------------------
+5. SHARING YOUR PROJECT (OPTIONAL)
+--------------------------------------------------
+Want to show Sparky to a friend? You can share the frontend too!
+
+1.  Make sure the backend is running (Steps 1 & 2 above).
+2.  Open a NEW terminal in this folder.
+3.  Start a temporary web server:
+    python -m http.server 8000
+    (If python isn't installed, use: npx http-server -p 8000)
+
+4.  Open ANOTHER terminal and run ngrok:
+    ngrok http 8000
+
+    [ WHERE TO FIND THE URL ]
+    Look for the "Forwarding" line in the ngrok window:
+    
+    Session Status                online
+    Account                       Your Name (Plan: Free)
+    Version                       3.24.0
+    Region                        United States (us)
+    Web Interface                 http://127.0.0.1:4040
+    Forwarding                    https://2934-111-22-33-44.ngrok-free.app -> http://localhost:8000
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                  (COPY THIS PART!)
+
+5.  Copy that https://...ngrok-free.app address and share it!
+    It works automatically because the backend URL in index.html is public.
+

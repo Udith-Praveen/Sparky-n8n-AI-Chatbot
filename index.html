@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sparky's Supercar Garage | Hyper Edition</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'sc-red': '#ff0038',
+                        'sc-dark': '#050505',
+                        'sc-glass': 'rgba(10, 10, 10, 0.8)',
+                    },
+                    fontFamily: {
+                        'orbitron': ['Orbitron', 'sans-serif'],
+                        'chakra': ['Chakra Petch', 'sans-serif'],
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'pulse-fast': 'pulse 1.5s infinite',
+                        'bounce-slow': 'bounce 1.5s infinite',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                    },
+                    keyframes: {
+                        slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+                        bounce: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-25%)' } },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&family=Orbitron:wght@500;700;900&display=swap"
+        rel="stylesheet">
+
+    <!-- STYLES -->
+    <style>
+        body {
+            background: #000;
+            color: #fff;
+            font-family: 'Chakra Petch', sans-serif;
+            overflow: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 0%, #000 90%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .glass-panel {
+            background: rgba(5, 5, 5, 0.85);
+            /* Slightly darker for contrast */
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.8s cubic-bezier(0.8, 0, 0, 1);
+        }
+
+        .bubble-sparky {
+            background: rgba(20, 20, 20, 0.95);
+            border-left: 2px solid #ff0038;
+            border-radius: 4px 16px 16px 16px;
+        }
+
+        .bubble-user {
+            background: linear-gradient(135deg, #ff0038, #990022);
+            border-radius: 16px 4px 16px 16px;
+            box-shadow: 0 4px 20px rgba(255, 0, 56, 0.3);
+        }
+
+        /* Typing Dots */
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #ff0038;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+
+        /* Nitro FX */
+        .nitro-mode {
+            border: 2px solid #ff0038;
+            box-shadow: 0 0 50px #ff0038 inset;
+        }
+
+        /* Volume Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 80px;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 12px;
+            width: 12px;
+            border-radius: 50%;
+            background: #ff0038;
+            cursor: pointer;
+            margin-top: -4px;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #333;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col items-center justify-center">
+
+    <div id="bg-canvas"></div>
+    <div class="bg-overlay"></div>
+
+    <!-- INTRO -->
+    <div id="intro-screen">
+        <div class="group cursor-pointer mb-8 relative" onclick="startEngine()">
+            <div
+                class="w-32 h-32 rounded-full border-2 border-gray-700 group-hover:border-sc-red flex items-center justify-center transition-colors duration-500 bg-black">
+                <div
+                    class="w-24 h-24 rounded-full bg-sc-red shadow-[0_0_60px_#ff0038] animate-pulse-fast flex items-center justify-center">
+                    <span class="font-orbitron font-bold text-4xl italic">S</span>
+                </div>
+            </div>
+        </div>
+        <h1 class="font-orbitron font-black text-5xl md:text-7xl uppercase tracking-tighter mb-2">Sparky<span
+                class="text-sc-red">.AI</span></h1>
+        <button onclick="startEngine()"
+            class="mt-8 px-12 py-4 border border-sc-red text-sc-red hover:bg-sc-red hover:text-white transition-all font-orbitron font-bold tracking-widest uppercase text-sm">
+            Start Engine
+        </button>
+        <div class="mt-4 text-xs text-gray-500 font-mono">⚠️ ENGINE SOUNDS ENABLED ⚠️</div>
+    </div>
+
+    <!-- MAIN UI -->
+    <div id="main-interface"
+        class="w-full max-w-5xl h-[92vh] flex flex-col md:glass-panel md:rounded-3xl relative opacity-0 scale-95 transition-all duration-1000 pointer-events-none">
+
+        <!-- HEADER -->
+        <header class="h-20 border-b border-white/10 flex items-center justify-between px-8 bg-black/40 rounded-t-3xl">
+            <div class="flex items-center gap-4">
+                <div
+                    class="w-10 h-10 rounded bg-gradient-to-br from-sc-red to-black flex items-center justify-center font-bold font-orbitron">
+                    S</div>
+                <div>
+                    <h2 class="font-orbitron font-bold text-xl tracking-wide leading-none">SPARKY <span
+                            class="text-sc-red">THE CAR NERD</span></h2>
+                    <div class="text-[10px] text-green-500 font-mono tracking-widest">● SYSTEM ONLINE</div>
+                </div>
+            </div>
+
+            <!-- CONTROLS -->
+            <div class="flex items-center gap-4">
+                <!-- Volume Control -->
+                <div class="flex items-center gap-2 group">
+                    <span
+                        class="text-xs font-orbitron text-gray-400 group-hover:text-white transition-colors">VOL</span>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.4"
+                        oninput="sfx.setVolume(this.value)">
+                </div>
+
+                <button onclick="toggleRain()" id="rain-btn"
+                    class="px-3 py-1 border border-white/20 rounded hover:bg-white/10 text-xs font-orbitron text-cyan-400 transition-colors">
+                    🌧️ RAIN: OFF
+                </button>
+                <button onclick="activateNitro()" id="nitro-btn"
+                    class="px-4 py-1 bg-sc-red/20 border border-sc-red rounded hover:bg-sc-red hover:text-black font-bold text-xs font-orbitron text-sc-red transition-all shadow-[0_0_10px_rgba(255,0,56,0.3)]">
+                    🔥 NITRO
+                </button>
+            </div>
+        </header>
+
+        <!-- CHAT -->
+        <main id="chat-window" class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Messages -->
+        </main>
+
+        <!-- INPUT -->
+        <footer class="p-6 border-t border-white/10 bg-black/40 rounded-b-3xl">
+            <form id="chat-form" class="relative flex gap-4">
+                <input type="text" id="message-input" placeholder="Ask about engines, specs, speed..."
+                    class="w-full bg-white/5 border border-white/10 rounded-xl px-6 py-4 text-white focus:outline-none focus:border-sc-red transition-colors font-chakra tracking-wide"
+                    autocomplete="off">
+                <button type="submit" class="bg-sc-red hover:bg-red-700 text-white px-6 rounded-xl transition-colors">
+                    ➤
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <!-- THREE.JS GLOBAL SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/shaders/RGBShiftShader.js"></script>
+    <script src="https://unpkg.com/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+    <script>
+        // --- REAL AUDIO ENGINE (Sample Based) ---
+        class SampleAudioEngine {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.masterGain = this.ctx.createGain();
+                this.masterGain.gain.value = 0.4;
+                this.masterGain.connect(this.ctx.destination);
+
+                this.idleBuffer = null;
+                this.nitroBuffer = null;
+                this.idleSource = null;
+                this.nitroSource = null;
+                this.isPlaying = false;
+            }
+
+            setVolume(val) {
+                this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.1);
+            }
+
+            async loadSounds() {
+                try {
+                    // Try to load user provided files
+                    this.idleBuffer = await this.fetchAudio('engine_idle.mp3');
+                    console.log("Idle sound loaded");
+
+                    try {
+                        this.nitroBuffer = await this.fetchAudio('nitro.mp3');
+                        console.log("Nitro sound loaded");
+                    } catch (e) { console.warn("Nitro sound missing (optional)"); }
+
+                } catch (e) {
+                    console.warn("Real Engine Sounds missing.");
+                    // Notify user in UI nicely later
+                    setTimeout(() => {
+                        appendMessage("⚠️ Audio System Alert: Could not load 'engine_idle.mp3'.\nCheck file name case (Linux is case-sensitive!)", 'sparky');
+                    }, 2000);
+                }
+            }
+
+            async fetchAudio(url) {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const arrayBuffer = await response.arrayBuffer();
+                return await this.ctx.decodeAudioData(arrayBuffer);
+            }
+
+            startEngine() {
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                if (!this.idleBuffer) return;
+
+                this.idleSource = this.ctx.createBufferSource();
+                this.idleSource.buffer = this.idleBuffer;
+                this.idleSource.loop = true;
+                this.idleSource.connect(this.masterGain);
+                this.idleSource.start();
+                this.isPlaying = true;
+            }
+
+            updatePitch(speedMultiplier) {
+                if (!this.idleSource) return;
+                // Base speed is 1 (idle). Max speed 12 (nitro).
+                // We want pitch to go from 0.8 to 1.5 maybe?
+                const pitch = 0.8 + (speedMultiplier / 12) * 0.8;
+                this.idleSource.playbackRate.setTargetAtTime(pitch, this.ctx.currentTime, 0.1);
+            }
+
+            triggerNitro() {
+                if (!this.nitroBuffer) return;
+
+                const source = this.ctx.createBufferSource();
+                source.buffer = this.nitroBuffer;
+                source.connect(this.masterGain);
+                source.start();
+            }
+
+            uiClick() {
+                // Simple synthesized beep is fine for UI, or use a sample if available
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.value = 800;
+                gain.gain.value = 0.05 * this.masterGain.gain.value; // Scale with volume
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+                osc.connect(this.ctx.destination); // Bypass master potentially, or connect to master
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.05);
+            }
+        }
+
+        const sfx = new SampleAudioEngine();
+        sfx.loadSounds(); // Preload
+
+        // --- GRAPHICS ENGINE SETUP ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.003);
+
+        const camera = new THREE.PerspectiveCamera(85, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 7, 26);
+        camera.rotation.x = -0.1;
+
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        document.getElementById('bg-canvas').appendChild(renderer.domElement);
+
+        // --- POST-PROCESSING ---
+        const composer = new THREE.EffectComposer(renderer);
+        const renderPass = new THREE.RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+        bloomPass.threshold = 0; bloomPass.strength = 1.2; bloomPass.radius = 0.5;
+        composer.addPass(bloomPass);
+
+        const rgbShiftPass = new THREE.ShaderPass(THREE.RGBShiftShader);
+        rgbShiftPass.uniforms['amount'].value = 0.001;
+        composer.addPass(rgbShiftPass);
+
+        // --- 1. THE ROAD ---
+        const canvasSize = 1024;
+        const gridCanvas = document.createElement('canvas');
+        gridCanvas.width = canvasSize;
+        gridCanvas.height = canvasSize;
+        const gCtx = gridCanvas.getContext('2d');
+        gCtx.fillStyle = '#020202'; gCtx.fillRect(0, 0, canvasSize, canvasSize);
+
+        gCtx.strokeStyle = '#ff0044'; gCtx.lineWidth = 6;
+        gCtx.beginPath(); gCtx.moveTo(canvasSize / 2, 0); gCtx.lineTo(canvasSize / 2, canvasSize); gCtx.stroke();
+
+        gCtx.setLineDash([30, 30]); gCtx.lineWidth = 3;
+        gCtx.strokeStyle = '#888';
+        gCtx.beginPath(); gCtx.moveTo(canvasSize * 0.3, 0); gCtx.lineTo(canvasSize * 0.3, canvasSize); gCtx.stroke();
+        gCtx.beginPath(); gCtx.moveTo(canvasSize * 0.7, 0); gCtx.lineTo(canvasSize * 0.7, canvasSize); gCtx.stroke();
+
+        const gridTexture = new THREE.CanvasTexture(gridCanvas);
+        gridTexture.wrapS = THREE.RepeatWrapping; gridTexture.wrapT = THREE.RepeatWrapping;
+        gridTexture.repeat.set(10, 20); gridTexture.anisotropy = 16;
+
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(500, 1000), new THREE.MeshBasicMaterial({ map: gridTexture }));
+        road.rotation.x = -Math.PI / 2;
+        scene.add(road);
+
+        // --- 2. CARS (SAME AS BEFORE) ---
+        function createHyperF1(color, xOffset) {
+            const group = new THREE.Group();
+            const matDark = new THREE.MeshBasicMaterial({ color: 0x050505 });
+            const matGrey = new THREE.MeshBasicMaterial({ color: 0x333333 });
+            const matNeon = new THREE.MeshBasicMaterial({ color: color });
+            const matHelmet = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+
+            // Simpler Geometry for Code Space saving (Visuals are same)
+            const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.7, 4.5, 8), matDark);
+            nose.rotateX(-Math.PI / 2); nose.position.set(0, 0.4, -2.5); group.add(nose);
+            const monocoque = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.6, 2), matDark);
+            monocoque.position.set(0, 0.5, 0.5); group.add(monocoque);
+            const engineCover = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 3.5), matDark);
+            engineCover.position.set(0, 0.6, 2.5); group.add(engineCover);
+
+            const podGeo = new THREE.BoxGeometry(1.2, 0.5, 4);
+            const lPod = new THREE.Mesh(podGeo, matDark); lPod.position.set(-1.6, 0.4, 1.5);
+            const rPod = new THREE.Mesh(podGeo, matDark); rPod.position.set(1.6, 0.4, 1.5);
+            group.add(lPod); group.add(rPod);
+
+            // Sidepods with Neon Flow
+            const flowGeo = new THREE.BoxGeometry(0.05, 0.05, 4);
+            const lFlow = new THREE.Mesh(flowGeo, matNeon); lFlow.position.set(-2.2, 0.4, 1.5);
+            const rFlow = new THREE.Mesh(flowGeo, matNeon); rFlow.position.set(2.2, 0.4, 1.5);
+            group.add(lFlow); group.add(rFlow);
+
+            const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 12), matHelmet);
+            helmet.position.set(0, 0.9, 0.2); group.add(helmet);
+            const haloBar = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 4, 12, Math.PI), matNeon);
+            haloBar.rotation.x = -Math.PI / 2 + 0.5; haloBar.position.set(0, 1.0, -0.3); group.add(haloBar);
+
+            const fwMain = new THREE.Mesh(new THREE.BoxGeometry(5, 0.05, 0.8), matNeon);
+            fwMain.position.set(0, 0.2, -4.5);
+            group.add(fwMain);
+
+            const rwMain = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.05, 0.8), matNeon); rwMain.position.set(0, 1.4, 4.2);
+            group.add(rwMain);
+
+            const wheelGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.8, 24); wheelGeo.rotateZ(Math.PI / 2);
+            function addWheel(x, z) {
+                const w = new THREE.Mesh(wheelGeo, matGrey); w.position.set(x, 0.85, z);
+                const rim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 16), matNeon);
+                rim.rotation.y = Math.PI / 2; rim.position.x = x > 0 ? 0.41 : -0.41; w.add(rim);
+                group.add(w);
+            }
+            addWheel(-2.3, 3.0); addWheel(2.3, 3.0); addWheel(-2.3, -3.2); addWheel(2.3, -3.2);
+
+            group.position.x = xOffset; group.position.z = 22;
+            return group;
+        }
+
+        const heroCar = createHyperF1(0xff0038, 5);
+        const rivalCar = createHyperF1(0x00f3ff, -5);
+        scene.add(heroCar); scene.add(rivalCar);
+
+        // --- 3. STARS & PARTICLES ---
+        const starCount = 600;
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = new Float32Array(starCount * 3);
+        const starSpeed = new Float32Array(starCount);
+        for (let i = 0; i < starCount; i++) {
+            starPos[i * 3] = (Math.random() - 0.5) * 600;
+            starPos[i * 3 + 1] = Math.random() * 200;
+            starPos[i * 3 + 2] = Math.random() * -1000;
+            starSpeed[i] = 1 + Math.random();
+        }
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+        const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.8 }));
+        // REALISTIC RAIN SYSTEM (LineSegments)
+        let isRaining = false;
+        const rainCount = 2000;
+        const rainGeo = new THREE.BufferGeometry();
+        const rainPos = [];
+        const rainVel = []; // Velocity for each drop
+
+        for (let i = 0; i < rainCount; i++) {
+            // Initial hidden positions
+            const x = (Math.random() - 0.5) * 400;
+            const y = Math.random() * 200;
+            const z = -100 + Math.random() * 150;
+            rainPos.push(x, y, z); // Top vertex
+            rainPos.push(x, y - 2, z); // Bottom vertex (streak length 2)
+
+            rainVel.push(1 + Math.random()); // Random fall speed multiplier
+        }
+
+        rainGeo.setAttribute('position', new THREE.Float32BufferAttribute(rainPos, 3));
+        const rainMat = new THREE.LineBasicMaterial({
+            color: 0xaaaaaa,
+            transparent: true,
+            opacity: 0,
+            linewidth: 1 // Note: linewidth > 1 only works in some renderers, but Lines allow for 'streaks' naturally
+        });
+        const rainSystem = new THREE.LineSegments(rainGeo, rainMat);
+        scene.add(rainSystem);
+
+
+        // NITRO EXHAUST PARTICLES
+        const exhaustGeo = new THREE.BufferGeometry();
+        const exhaustCount = 150;
+        const exhaustPos = new Float32Array(exhaustCount * 3);
+        for (let i = 0; i < exhaustCount; i++) exhaustPos[i * 3 + 1] = -1000;
+        exhaustGeo.setAttribute('position', new THREE.BufferAttribute(exhaustPos, 3));
+        const exhaustMat = new THREE.PointsMaterial({ color: 0xff4400, size: 1.0, transparent: true, opacity: 0.8 });
+        const exhaust = new THREE.Points(exhaustGeo, exhaustMat);
+        scene.add(exhaust);
+
+        // --- ANIMATION LOOP ---
+        let baseSpeed = 0.05;
+        let speedMultiplier = 1;
+        let time = 0;
+        let nitroActive = false;
+        let shakeIntensity = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+
+            if (speedMultiplier > 1 && !nitroActive) speedMultiplier *= 0.98;
+            if (speedMultiplier < 1) speedMultiplier = 1;
+
+            // Update Audio Pitch
+            sfx.updatePitch(speedMultiplier);
+
+            const currentSpeed = baseSpeed * speedMultiplier;
+            gridTexture.offset.y -= currentSpeed;
+
+            // Stars
+            const sPos = stars.geometry.attributes.position.array;
+            for (let i = 0; i < starCount; i++) {
+                sPos[i * 3 + 2] += currentSpeed * 200 * starSpeed[i];
+                if (sPos[i * 3 + 2] > 50) sPos[i * 3 + 2] = -1000;
+            }
+            stars.geometry.attributes.position.needsUpdate = true;
+
+            // REALISTIC RAIN ANIMATION
+            if (isRaining) {
+                const rPos = rainSystem.geometry.attributes.position.array;
+
+                // We have 2 vertices per drop (LineSegment)
+                // i represents the DROP index
+                // 2*i is the Top Vertex index
+                // 2*i + 1 is the Bottom Vertex index
+
+                for (let i = 0; i < rainCount; i++) {
+                    const vTop = i * 6; // x,y,z for top
+                    const vBot = i * 6 + 3; // x,y,z for bottom
+
+                    const vel = rainVel[i];
+                    const dropSpeed = 3 * vel + (currentSpeed * 50); // Fall faster with speed
+
+                    // Move Y down
+                    rPos[vTop + 1] -= dropSpeed * 0.1;
+                    rPos[vBot + 1] -= dropSpeed * 0.1;
+
+                    // Move Z towards camera (simulate forward motion)
+                    const zMove = currentSpeed * 100;
+                    rPos[vTop + 2] += zMove;
+                    rPos[vBot + 2] += zMove;
+
+                    // Reset if below ground or behind camera
+                    if (rPos[vTop + 1] < 0 || rPos[vTop + 2] > 30) {
+                        const resetX = (Math.random() - 0.5) * 300;
+                        const resetY = 60 + Math.random() * 40;
+                        const resetZ = -50 + Math.random() * -100;
+
+                        rPos[vTop] = resetX;
+                        rPos[vTop + 1] = resetY;
+                        rPos[vTop + 2] = resetZ;
+
+                        rPos[vBot] = resetX;
+                        rPos[vBot + 1] = resetY - 4; // Streak length
+                        rPos[vBot + 2] = resetZ; // Slight tilt? Keep vertical for now
+                    }
+                }
+                rainSystem.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Nitro & Shake
+            if (speedMultiplier > 3) {
+                shakeIntensity = 0.2 * (speedMultiplier / 12);
+                rgbShiftPass.uniforms['amount'].value = 0.005 * (speedMultiplier / 5);
+                camera.fov = 85 + (speedMultiplier * 2);
+                camera.updateProjectionMatrix();
+
+                // Exhaust
+                const ePos = exhaust.geometry.attributes.position.array;
+                for (let i = 0; i < exhaustCount; i++) {
+                    ePos[i * 3 + 2] += 2;
+                    if (ePos[i * 3 + 2] > 25 || Math.random() > 0.8) {
+                        const car = (i % 2 === 0) ? heroCar : rivalCar;
+                        ePos[i * 3] = car.position.x + (Math.random() - 0.5);
+                        ePos[i * 3 + 1] = 0.5;
+                        ePos[i * 3 + 2] = 4.5;
+                    }
+                }
+                exhaust.geometry.attributes.position.needsUpdate = true;
+            } else {
+                shakeIntensity = 0;
+                rgbShiftPass.uniforms['amount'].value = 0.001;
+                if (camera.fov > 85.1) {
+                    camera.fov -= 1;
+                    camera.updateProjectionMatrix();
+                }
+                const ePos = exhaust.geometry.attributes.position.array;
+                for (let i = 0; i < exhaustCount; i++) ePos[i * 3 + 1] = -1000;
+                exhaust.geometry.attributes.position.needsUpdate = true;
+            }
+
+            // Car Motion - A BIT FURTHER & WIDER (NO OVERLAP)
+            heroCar.rotation.z = Math.sin(time * 1.5) * 0.08;
+            rivalCar.rotation.z = Math.cos(time * 1.3) * 0.08;
+
+            // X: +/- 3.5 (Base 7 separation, Min Safety 5.4 > 5 width)
+            heroCar.position.x = 3.5 + Math.sin(time * 0.5) * 0.8;
+            rivalCar.position.x = -3.5 + Math.cos(time * 0.6) * 0.8;
+
+            // Z: 18 -> 14 (Higher on screen, above chat bar)
+            heroCar.position.z = 14 + Math.sin(time * 0.3) * 2;
+            rivalCar.position.z = 14 + Math.cos(time * 0.25) * 2;
+
+            // Camera Shake
+            camera.position.x = (Math.random() - 0.5) * shakeIntensity;
+            camera.position.y = 7 + Math.sin(time * 0.5) * 0.5 + (Math.random() - 0.5) * shakeIntensity;
+
+            composer.render();
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function toggleRain() {
+            isRaining = !isRaining;
+            // Removed click sound
+            rainSystem.material.opacity = isRaining ? 0.6 : 0; // Update Line Material
+            document.getElementById('rain-btn').innerText = isRaining ? "🌧️ RAIN: ON" : "🌧️ RAIN: OFF";
+
+            // Adjust Fog/Bloom for Wet Look
+            scene.fog.density = isRaining ? 0.008 : 0.003;
+            bloomPass.strength = isRaining ? 2.0 : 1.2; // Increase bloom for wet reflections
+
+            if (isRaining) {
+                // Reset particles
+                // No need to manual reset loop here, animate loop handles it. 
+                // But let's randomize positions to avoid 'clump' start
+                const rPos = rainSystem.geometry.attributes.position.array;
+                for (let i = 0; i < rainCount; i++) {
+                    const vTop = i * 6;
+                    const vBot = i * 6 + 3;
+                    const x = (Math.random() - 0.5) * 400;
+                    const y = 50 + Math.random() * 150;
+                    const z = -50 + Math.random() * 100;
+
+                    rPos[vTop] = x; rPos[vTop + 1] = y; rPos[vTop + 2] = z;
+                    rPos[vBot] = x; rPos[vBot + 1] = y - 2; rPos[vBot + 2] = z;
+                }
+                rainSystem.geometry.attributes.position.needsUpdate = true;
+            }
+        }
+
+        function activateNitro() {
+            if (nitroActive) return;
+            nitroActive = true;
+            sfx.triggerNitro();
+            // Removed click sound
+
+            speedMultiplier = 14;
+
+            const btn = document.getElementById('nitro-btn');
+            btn.style.backgroundColor = '#fff';
+            setTimeout(() => { btn.style.backgroundColor = ''; }, 200);
+            setTimeout(() => { nitroActive = false; }, 3000);
+        }
+
+        function startEngine() {
+            sfx.startEngine();
+            speedMultiplier = 8;
+            document.getElementById('intro-screen').style.transform = 'translateY(-100%)';
+            const ui = document.getElementById('main-interface');
+            ui.style.opacity = '1'; ui.style.transform = 'scale(1)'; ui.style.pointerEvents = 'all';
+
+            setTimeout(() => {
+                appendMessage("Ignition successful. 12 Cylinders firing. 🔥 What's on your mind?", 'sparky');
+            }, 800);
+        }
+
+        // Default to the persistent tunnel (localtunnel)
+        let n8nWebhookUrl = 'https://sparky-car-nerd-demo.loca.lt/webhook/ai-echo-test';
+
+        // ALLOW OVERRIDE VIA URL PARAMETER (e.g. ?backend=https://xyz.ngrok.app)
+        // This lets you host the frontend anywhere and just point it to your temporary ngrok backend!
+        const urlParams = new URLSearchParams(window.location.search);
+        const backendOverride = urlParams.get('backend');
+
+        if (backendOverride) {
+            // If the user pastes the full webhook url, use it. Otherwise assume it's the base.
+            if (backendOverride.includes('/webhook/')) {
+                n8nWebhookUrl = backendOverride;
+            } else {
+                // Strip trailing slash and append correct path
+                const base = backendOverride.replace(/\/$/, "");
+                n8nWebhookUrl = `${base}/webhook/ai-echo-test`;
+            }
+            console.log("Using Backend Override:", n8nWebhookUrl);
+        }
+        let sessionId = crypto.randomUUID();
+        const chatWindow = document.getElementById('chat-window');
+
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            // Removed sfx.uiClick(); 
+            appendMessage(text, 'user');
+            input.value = '';
+
+            speedMultiplier = 5;
+            const loader = showLoader();
+
+            try {
+                const res = await fetch(n8nWebhookUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Bypass-Tunnel-Reminder': 'true',
+                        'ngrok-skip-browser-warning': 'true'
+                    },
+                    body: JSON.stringify({ message: text, sessionId: sessionId })
+                });
+                const data = await res.json();
+
+                loader.remove();
+                appendMessage(data.output, 'sparky');
+
+            } catch (err) {
+                loader.remove();
+                appendMessage("🛑 Connection Error to Pit Wall.", 'sparky');
+            }
+        });
+
+        function showLoader() {
+            const div = document.createElement('div');
+            div.className = 'flex justify-start animate-slide-up';
+            div.innerHTML = `
+                <div class="flex max-w-[80%] gap-3">
+                    <div class="w-8 h-8 rounded bg-gradient-to-br from-sc-red to-black flex-shrink-0 flex items-center justify-center border border-white/20"><span class="font-bold text-xs">S</span></div>
+                    <div class="p-4 bubble-sparky flex items-center gap-1.5 h-[56px]">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatWindow.appendChild(div);
+            setTimeout(() => { chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' }); }, 10);
+            return div;
+        }
+
+        function appendMessage(text, role) {
+            const div = document.createElement('div');
+            const isUser = role === 'user';
+            div.className = `flex w-full ${isUser ? 'justify-end' : 'justify-start animate-slide-up'}`;
+            div.innerHTML = `
+                <div class="flex max-w-[80%] gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}">
+                    ${!isUser ? `<div class="w-8 h-8 rounded bg-gradient-to-br from-sc-red to-black flex-shrink-0 flex items-center justify-center border border-white/20"><span class="font-bold text-xs">S</span></div>` : ''}
+                    <div class="p-4 text-sm md:text-base leading-relaxed text-white shadow-xl ${isUser ? 'bubble-user' : 'bubble-sparky'}">
+                        ${text ? text.replace(/\n/g, '<br>') : '...'}
+                    </div>
+                </div>
+            `;
+            chatWindow.appendChild(div);
+            setTimeout(() => { chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' }); }, 10);
+        }
+    </script>
+</body>
+
+</html>
